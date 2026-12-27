@@ -63,6 +63,7 @@ test('Splunk Web serves the packaged bundle byte for byte', async ({ page }) => 
     await h.login(page);
     const r = await page.request.get(`/en-GB/static/app/${h.APP}/visualizations/search_bar/visualization.js`);
     expect(r.status()).toBe(200);
-    const sha = crypto.createHash('sha256').update(await r.body()).digest('hex');
-    expect(sha).toBe(EXPECTED.sha);
+    const body = await r.body();
+    const sha = crypto.createHash('sha256').update(body).digest('hex');
+    expect(sha, `served ${body.length} bytes, content-type ${r.headers()['content-type']}, starts: ${body.subarray(0, 200).toString()}`).toBe(EXPECTED.sha);
 });
