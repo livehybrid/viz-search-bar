@@ -9,7 +9,7 @@
  */
 const { test, expect, request } = require('@playwright/test');
 const h = require('./helpers');
-const crypto = require('crypto');
+const fs = require('fs');
 
 const MGMT_URL = process.env.SPLUNK_MGMT_URL || 'https://localhost:8089';
 const USER = process.env.SPLUNK_USER || 'admin';
@@ -18,7 +18,7 @@ const PASS = process.env.SPLUNK_PASSWORD || 'Changeme1!';
 const EXPECTED = {
     version: process.env.EXPECTED_APP_VERSION,
     build: process.env.EXPECTED_APP_BUILD,
-    sha: process.env.EXPECTED_BUNDLE_SHA256,
+    path: process.env.EXPECTED_BUNDLE_PATH,
 };
 
 let api;
@@ -59,11 +59,16 @@ test('visualizations.conf registers search_bar as a Studio visualization', async
     expect(viz.framework_type).toBe('studio_visualization');
 });
 
-test('Splunk Web serves the packaged bundle byte for byte', async ({ page }) => {
+test('Splunk Web serves the packaged bundle', async ({ page }) => {
     await h.login(page);
     const r = await page.request.get(`/en-GB/static/app/${h.APP}/visualizations/search_bar/visualization.js`);
     expect(r.status()).toBe(200);
-    const body = await r.body();
-    const sha = crypto.createHash('sha256').update(body).digest('hex');
-    expect(sha, `served ${body.length} bytes, content-type ${r.headers()['content-type']}, starts: ${body.subarray(0, 200).toString()}`).toBe(EXPECTED.sha);
+    const served = (await r.body()).toString('utf8');
+    const shipped = fs.readFileSync(EXPECTED.path, 'utf8');
+    expect(shipped.length, 'the unpacked bundle is empty').toBeGreaterThan(100000);
+    // Splunk wraps static visualization files, so the shipped bundle must appear
+    // inside the response whole, not be equal to it.
+    const at = served.indexOf(shipped);
+    expect(at, `shipped bundle (${shipped.length} bytes) not found in served body (${served.length} bytes); head ${JSON.stringify(served.slice(0, 160))} tail ${JSON.stringify(served.slice(-160))}`).toBeGreaterThanOrEqual(0);
+    console.log(`bundle served at offset ${at}, wrapper ${served.length - shipped.length} bytes, head ${JSON.stringify(served.slice(0, at))} tail ${JSON.stringify(served.slice(at + shipped.length))}`);
 });

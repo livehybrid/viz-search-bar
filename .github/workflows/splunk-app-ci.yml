@@ -196,9 +196,9 @@ jobs:
           conf=stage-app/default/app.conf
           ver=$(sed -n 's/^version *= *//p' "$conf" | head -n1)
           bld=$(sed -n 's/^build *= *//p' "$conf" | head -n1)
-          sha=$(sha256sum stage-app/appserver/static/visualizations/search_bar/visualization.js | cut -d' ' -f1)
-          { echo "EXPECTED_APP_VERSION=$ver"; echo "EXPECTED_APP_BUILD=$bld"; echo "EXPECTED_BUNDLE_SHA256=$sha"; } >> "$GITHUB_ENV"
-          echo "tarball $tb: version $ver build $bld bundle sha256 $sha"
+          bundle="$GITHUB_WORKSPACE/stage-app/appserver/static/visualizations/search_bar/visualization.js"
+          { echo "EXPECTED_APP_VERSION=$ver"; echo "EXPECTED_APP_BUILD=$bld"; echo "EXPECTED_BUNDLE_PATH=$bundle"; } >> "$GITHUB_ENV"
+          echo "tarball $tb: version $ver build $bld bundle $bundle"
       - name: Start Splunk (wait for health)
         # The container's splunk user (another uid) only reads the viz: 755.
         uses: livehybrid/deploy-splunk-app-action/splunk-docker/start@v1
