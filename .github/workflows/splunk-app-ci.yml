@@ -196,7 +196,10 @@ jobs:
           conf=stage-app/default/app.conf
           ver=$(sed -n 's/^version *= *//p' "$conf" | head -n1)
           bld=$(sed -n 's/^build *= *//p' "$conf" | head -n1)
-          bundle="$GITHUB_WORKSPACE/stage-app/appserver/static/visualizations/search_bar/visualization.js"
+          # A second copy, outside the mount, so the oracle cannot move with the installed files.
+          mkdir "$RUNNER_TEMP/oracle"
+          tar -xzf "$tb" -C "$RUNNER_TEMP/oracle" --strip-components=1
+          bundle="$RUNNER_TEMP/oracle/appserver/static/visualizations/search_bar/visualization.js"
           { echo "EXPECTED_APP_VERSION=$ver"; echo "EXPECTED_APP_BUILD=$bld"; echo "EXPECTED_BUNDLE_PATH=$bundle"; } >> "$GITHUB_ENV"
           echo "tarball $tb: version $ver build $bld bundle $bundle"
       - name: Start Splunk (wait for health)

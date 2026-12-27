@@ -4,7 +4,7 @@
  * serves the very bundle that was packaged.
  *
  * The expected values are read from the tarball by the CI step "Unpack the
- * tarball" (shell: sed and sha256sum on the unpacked files), never from the
+ * tarball" (shell: sed on the unpacked app.conf, and a second unpacked copy of the bundle outside the mount), never from the
  * repository sources or from anything this app computes.
  */
 const { test, expect, request } = require('@playwright/test');
