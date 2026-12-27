@@ -66,9 +66,12 @@ test('Splunk Web serves the packaged bundle', async ({ page }) => {
     const served = (await r.body()).toString('utf8');
     const shipped = fs.readFileSync(EXPECTED.path, 'utf8');
     expect(shipped.length, 'the unpacked bundle is empty').toBeGreaterThan(100000);
-    // Splunk wraps static visualization files, so the shipped bundle must appear
-    // inside the response whole, not be equal to it.
-    const at = served.indexOf(shipped);
-    expect(at, `shipped bundle (${shipped.length} bytes) not found in served body (${served.length} bytes); head ${JSON.stringify(served.slice(0, 160))} tail ${JSON.stringify(served.slice(-160))}`).toBeGreaterThanOrEqual(0);
-    console.log(`bundle served at offset ${at}, wrapper ${served.length - shipped.length} bytes, head ${JSON.stringify(served.slice(0, at))} tail ${JSON.stringify(served.slice(at + shipped.length))}`);
+    // Splunk Web puts a short i18n_register header in front of the file and
+    // nothing after it: the shipped bundle must be the whole remainder, so an
+    // appended, truncated or replaced bundle fails.
+    const at = served.length - shipped.length;
+    expect(served.endsWith(shipped), `shipped bundle (${shipped.length} bytes) is not the tail of the served body (${served.length} bytes); head ${JSON.stringify(served.slice(0, 160))} tail ${JSON.stringify(served.slice(-160))}`).toBe(true);
+    const header = served.slice(0, at);
+    expect(header.length, 'unexpected wrapper in front of the bundle').toBeLessThan(400);
+    expect(header).toMatch(/^\s*(\/\/ Translations[^\n]*\n)?i18n_register\(/);
 });
